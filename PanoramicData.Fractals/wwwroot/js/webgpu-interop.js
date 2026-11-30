@@ -6,7 +6,6 @@ let context = null;
 let canvas = null;
 let renderPipeline = null;
 let computePipelines = {}; // Store multiple pipelines for different fractals
-let currentFractalType = "mandelbrot";
 let outputTexture = null;
 let uniformBuffer = null;
 let paletteBuffer = null;
@@ -300,7 +299,7 @@ export async function initialize(canvasId) {
 		// Get canvas
 		canvas = document.getElementById(canvasId);
 		if (!canvas) {
-			console.error(`Canvas with id '${canvasId}' not found`);
+			console.error("Canvas not found:", canvasId);
 			return false;
 		}
 		console.log("Canvas found:", canvas);
@@ -410,13 +409,13 @@ async function createRenderPipeline() {
 
 // Create compute pipeline for a specific fractal type
 async function createComputePipeline(fractalType) {
-	console.log(`Creating compute pipeline for ${fractalType}...`);
+	console.log("Creating compute pipeline for", fractalType);
 
 	try {
 		// Load shader code from .wgsl file
 		const shaderCode = await getShaderCode(fractalType);
 		console.log(
-			`Loaded shader code for ${fractalType} (${shaderCode.length} characters)`,
+			"Loaded shader code for", fractalType, "characters:", shaderCode.length,
 		);
 
 		const shaderModule = device.createShaderModule({
@@ -426,10 +425,10 @@ async function createComputePipeline(fractalType) {
 		// Check for shader compilation errors
 		const compilationInfo = await shaderModule.getCompilationInfo();
 		if (compilationInfo.messages.length > 0) {
-			console.warn(`Shader compilation messages for ${fractalType}:`);
+			console.warn("Shader compilation messages for", fractalType);
 			for (const message of compilationInfo.messages) {
 				console.log(
-					`  [${message.type}] Line ${message.lineNum}: ${message.message}`,
+					"  Shader message:", message.type, "line", message.lineNum, message.message,
 				);
 			}
 		}
@@ -442,7 +441,7 @@ async function createComputePipeline(fractalType) {
 			},
 		});
 
-		console.log(`Pipeline created successfully for ${fractalType}`);
+		console.log("Pipeline created successfully for", fractalType);
 		return pipeline;
 	} catch (error) {
 		console.error("Failed to create pipeline for %s:", fractalType, error);
@@ -489,18 +488,17 @@ export async function renderFractal(
 
 	// Create or get compute pipeline for this fractal type
 	if (!computePipelines[fractalType]) {
-		console.log(`Creating pipeline for ${fractalType}...`);
+		console.log("Creating pipeline for", fractalType);
 		computePipelines[fractalType] =
 			await createComputePipeline(fractalType);
 	}
 
 	const computePipeline = computePipelines[fractalType];
 	if (!computePipeline) {
-		console.error(`Failed to create pipeline for ${fractalType}`);
+		console.error("Failed to create pipeline for", fractalType);
 		return;
 	}
 
-	currentFractalType = fractalType;
 
 	// Create or recreate output texture if size changed
 	if (
@@ -749,7 +747,7 @@ export async function captureScreenshot(filename) {
 		}
 
 		console.log(
-			`Sampled ${sampleCount} pixels, found ${nonZeroCount} non-black pixels`,
+			"Sampled pixels:", sampleCount, "non-black:", nonZeroCount,
 		);
 		console.log("First 100 bytes:", Array.from(pixelData.slice(0, 100)));
 

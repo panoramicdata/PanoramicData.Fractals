@@ -76,7 +76,7 @@ export async function getShaderCode(fractalName) {
 	const shaderName = fractalName.toLowerCase().replace(/_/g, "-");
 
 	console.log(
-		`Loading shader: ${fractalName} → ${shaderName} (standalone: ${STANDALONE_SHADERS.has(shaderName)})`,
+		"Loading shader:", fractalName, shaderName, "standalone:", STANDALONE_SHADERS.has(shaderName),
 	);
 
 	if (STANDALONE_SHADERS.has(shaderName)) {

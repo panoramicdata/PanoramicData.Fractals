@@ -110,50 +110,16 @@ public class WebGPUInterop(IJSRuntime jsRuntime) : IAsyncDisposable
 		bool is3D,
 		int maxIterations,
 		float[] paletteData,
-		Models.RenderMode renderMode = Models.RenderMode.DistanceEstimation)
+		Models.RenderMode renderMode)
 	{
 		if (_module == null || !_initialized)
 		{
 			return;
 		}
 
-		// Split doubles into high/low components for double-double precision
-		float centerX, centerXLo, centerY, centerYLo, zoom, param7;
-
-		if (is3D)
-		{
-			// For 3D: camera position (X, Y, Z), orientation (Yaw, Pitch), and FOV
-			var (posXHi, posXLo) = DoubleDouble.Split(camera3D.PositionX);
-			var (posYHi, posYLo) = DoubleDouble.Split(camera3D.PositionY);
-			var (posZHi, posZLo) = DoubleDouble.Split(camera3D.PositionZ);
-			var (yawHi, yawLo) = DoubleDouble.Split(camera3D.Yaw);
-			var (pitchHi, pitchLo) = DoubleDouble.Split(camera3D.Pitch);
-			
-			centerX = posXHi;      // Camera X position (high)
-			centerXLo = posZHi;    // Camera Z position (high) - reusing centerXLo for Z
-			centerY = posYHi;      // Camera Y position (high)
-			centerYLo = yawHi;     // Yaw (high)
-			zoom = pitchHi;        // Pitch (high)
-			param7 = (float)camera3D.FieldOfView; // FOV (single precision is fine for FOV)
-			
-			// Note: We're only passing the high components for 3D camera
-			// as the precision requirements are lower for camera movement
-			// (you won't zoom in billions of times in 3D space)
-		}
-		else
-		{
-			// For 2D: viewport center and zoom with full double-double precision
-			var (centerXHi, centerXLoVal) = DoubleDouble.Split(viewport.CenterX);
-			var (centerYHi, centerYLoVal) = DoubleDouble.Split(viewport.CenterY);
-			var (zoomHi, zoomLo) = DoubleDouble.Split(viewport.Zoom);
-			
-			centerX = centerXHi;
-			centerXLo = centerXLoVal;
-			centerY = centerYHi;
-			centerYLo = centerYLoVal;
-			zoom = zoomHi;
-			param7 = maxIterations; // For 2D, param7 is maxIterations (not used in shader, but passed for consistency)
-		}
+		var (centerX, centerXLo, centerY, centerYLo, zoom, param7) = is3D
+			? PackCamera3D(camera3D)
+			: PackViewport(viewport, maxIterations);
 
 		var fractalName = fractalType.ToString().ToLowerInvariant();
 		if (is3D && renderMode != Models.RenderMode.DistanceEstimation)
@@ -173,6 +139,25 @@ public class WebGPUInterop(IJSRuntime jsRuntime) : IAsyncDisposable
 			maxIterations,
 			param7,
 			paletteData);
+	}
+
+	// Slots are reused across 2D and 3D; only high components are sent for 3D, where deep zoom does not apply
+	private static (float CenterX, float CenterXLo, float CenterY, float CenterYLo, float Zoom, float Param7) PackCamera3D(Camera3D camera)
+	{
+		var (posX, _) = DoubleDouble.Split(camera.PositionX);
+		var (posY, _) = DoubleDouble.Split(camera.PositionY);
+		var (posZ, _) = DoubleDouble.Split(camera.PositionZ);
+		var (yaw, _) = DoubleDouble.Split(camera.Yaw);
+		var (pitch, _) = DoubleDouble.Split(camera.Pitch);
+		return (posX, posZ, posY, yaw, pitch, (float)camera.FieldOfView);
+	}
+
+	private static (float CenterX, float CenterXLo, float CenterY, float CenterYLo, float Zoom, float Param7) PackViewport(ViewPort viewport, int maxIterations)
+	{
+		var (centerXHi, centerXLo) = DoubleDouble.Split(viewport.CenterX);
+		var (centerYHi, centerYLo) = DoubleDouble.Split(viewport.CenterY);
+		var (zoomHi, _) = DoubleDouble.Split(viewport.Zoom);
+		return (centerXHi, centerXLo, centerYHi, centerYLo, zoomHi, maxIterations);
 	}
 
 	public async Task ResizeCanvasAsync(int width, int height)

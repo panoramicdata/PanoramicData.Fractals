@@ -3,9 +3,24 @@ namespace PanoramicData.Fractals.Models;
 /// <summary>
 /// Represents a color palette for fractal rendering
 /// </summary>
-public class ColorPalette
+public partial class ColorPalette
 {
+	public const string BuiltInCategory = "Built-in";
+
 	public string Name { get; set; } = string.Empty;
+
+	/// <summary>
+	/// Group shown in the palette picker
+	/// </summary>
+	public string Category { get; set; } = BuiltInCategory;
+
+	/// <summary>
+	/// Stable identifier used in the URL and the palette picker
+	/// </summary>
+	public string Id => Category == BuiltInCategory
+		? Name.ToLowerInvariant().Replace(" ", "")
+		: "mpl-" + Name.ToLowerInvariant();
+
 	public List<ColorStop> Colors { get; set; } = new();
 
 	public static ColorPalette Classic => new()
@@ -99,8 +114,8 @@ public class ColorPalette
 		}
 	};
 
-	public static List<ColorPalette> AllPalettes => new()
-	{
+	public static IReadOnlyList<ColorPalette> BuiltInPalettes { get; } =
+	[
 		Classic,
 		Fire,
 		Ocean,
@@ -108,7 +123,70 @@ public class ColorPalette
 		Rainbow,
 		Psychedelic,
 		UltraFractal
-	};
+	];
+
+	// Lazy, because static initialization order across partial class files is undefined
+	private static readonly Lazy<IReadOnlyList<ColorPalette>> _allPalettes =
+		new(() => [.. BuiltInPalettes, .. MatplotlibPalettes]);
+
+	public static IReadOnlyList<ColorPalette> AllPalettes => _allPalettes.Value;
+
+	/// <summary>
+	/// Finds a palette by its <see cref="Id"/> or, failing that, by its name (case-insensitive)
+	/// </summary>
+	public static ColorPalette? Find(string? idOrName)
+		=> string.IsNullOrWhiteSpace(idOrName)
+			? null
+			: AllPalettes.FirstOrDefault(p => p.Id.Equals(idOrName, StringComparison.OrdinalIgnoreCase))
+				?? AllPalettes.FirstOrDefault(p => p.Name.Equals(idOrName, StringComparison.OrdinalIgnoreCase));
+
+	/// <summary>
+	/// A palette that blends smoothly between evenly spaced colors, given as concatenated RRGGBB hex
+	/// </summary>
+	private static ColorPalette Smooth(string name, string category, string hex)
+	{
+		var colors = ParseHex(hex);
+		var last = Math.Max(1, colors.Count - 1);
+		return new()
+		{
+			Name = name,
+			Category = category,
+			Colors = [.. colors.Select((c, i) => new ColorStop(i / (float)last, c.R, c.G, c.B))]
+		};
+	}
+
+	/// <summary>
+	/// A palette of equal-width solid bands, one per color, given as concatenated RRGGBB hex
+	/// </summary>
+	private static ColorPalette Stepped(string name, string category, string hex)
+	{
+		var colors = ParseHex(hex);
+		var count = (float)colors.Count;
+		return new()
+		{
+			Name = name,
+			Category = category,
+			Colors = [.. colors.SelectMany((c, i) => new[]
+			{
+				new ColorStop(i / count, c.R, c.G, c.B),
+				new ColorStop((i + 1) / count, c.R, c.G, c.B)
+			})]
+		};
+	}
+
+	private static List<(byte R, byte G, byte B)> ParseHex(string hex)
+	{
+		var colors = new List<(byte R, byte G, byte B)>(hex.Length / 6);
+		for (var i = 0; i + 6 <= hex.Length; i += 6)
+		{
+			colors.Add((
+				Convert.ToByte(hex.Substring(i, 2), 16),
+				Convert.ToByte(hex.Substring(i + 2, 2), 16),
+				Convert.ToByte(hex.Substring(i + 4, 2), 16)));
+		}
+
+		return colors;
+	}
 }
 
 public record ColorStop(float Position, byte R, byte G, byte B);

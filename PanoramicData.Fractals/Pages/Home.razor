@@ -35,10 +35,15 @@
 
 				<div class="control-group">
 					<label for="palette-select">Color Palette</label>
-					<select id="palette-select" @bind="selectedPaletteName" @bind:after="OnPaletteChanged">
-						@foreach (var palette in ColorPalette.AllPalettes)
+					<select id="palette-select" @bind="selectedPaletteId" @bind:after="OnPaletteChanged">
+						@foreach (var group in ColorPalette.AllPalettes.GroupBy(p => p.Category))
 						{
-							<option value="@palette.Name">@palette.Name</option>
+							<optgroup label="@group.Key">
+								@foreach (var palette in group)
+								{
+									<option value="@palette.Id">@palette.Name</option>
+								}
+							</optgroup>
 						}
 					</select>
 				</div>
@@ -481,7 +486,7 @@
 	private DotNetObjectReference<Home>? dotNetRef;
 	private IJSObjectReference? windowEventsModule;
 	private FractalType selectedFractalType = FractalType.Mandelbrot;
-	private string selectedPaletteName = "Classic";
+	private string selectedPaletteId = ColorPalette.Classic.Id;
 	private Models.RenderMode selectedRenderMode = Models.RenderMode.DistanceEstimation;
 	private bool suppressUrlUpdate = false;
 	private bool isControlsExpanded = true; // Default to expanded
@@ -571,11 +576,10 @@
 		if (queryParams.TryGetValue("palette", out var paletteValue) &&
 			!string.IsNullOrEmpty(paletteValue))
 		{
-			var palette = ColorPalette.AllPalettes.FirstOrDefault(p =>
-				p.Name.Equals(paletteValue, StringComparison.OrdinalIgnoreCase));
+			var palette = ColorPalette.Find(paletteValue);
 			if (palette != null)
 			{
-				selectedPaletteName = palette.Name;
+				selectedPaletteId = palette.Id;
 				State.CurrentPalette = palette;
 			}
 		}
@@ -709,7 +713,7 @@
 		var queryParams = new Dictionary<string, string ?>
 		{
 			["fractal"] = State.CurrentFractal.ToString().ToLowerInvariant(),
-			["palette"] = selectedPaletteName.ToLowerInvariant().Replace(" ", ""),
+			["palette"] = selectedPaletteId,
 			["iter"] = State.MaxIterations.ToString()
 		};
 
@@ -967,11 +971,10 @@
 			State.MaxIterations = maxIterations;
 			
 			// Set Psychedelic palette for Mandelbulb
-			var psychedelicPalette = ColorPalette.AllPalettes.FirstOrDefault(p => 
-				p.Name.Equals("Psychedelic", StringComparison.OrdinalIgnoreCase));
+			var psychedelicPalette = ColorPalette.Find(ColorPalette.Psychedelic.Id);
 			if (psychedelicPalette != null)
 			{
-				selectedPaletteName = psychedelicPalette.Name;
+				selectedPaletteId = psychedelicPalette.Id;
 				State.CurrentPalette = psychedelicPalette;
 			}
 			
@@ -995,7 +998,7 @@
 
 	private async Task OnPaletteChanged()
 	{
-		var palette = ColorPalette.AllPalettes.FirstOrDefault(p => p.Name == selectedPaletteName);
+		var palette = ColorPalette.Find(selectedPaletteId);
 		if (palette != null)
 		{
 			State.CurrentPalette = palette;

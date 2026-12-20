@@ -22,7 +22,10 @@ The explorer offers nine views, selectable from the control panel or the `fracta
 | Landscape | `landscape` | A procedural, top-down map built from fractional Brownian motion (fBm) value noise, layering terrain, lakes, rivers, woodland, settlements and clouds. |
 | Barnsley Fern | `barnsleyfern` | **Placeholder.** This currently renders a simple density pattern, not the Barnsley iterated function system. |
 
-Seven colour palettes are available for the palette-driven views: Classic, Fire, Ocean, Grayscale, Rainbow, Psychedelic and Ultra Fractal. The Landscape view uses its own fixed colours.
+Colour palettes for the palette-driven views come in two groups. The Landscape view uses its own fixed colours.
+
+- **Built-in:** Classic, Fire, Ocean, Grayscale, Rainbow, Psychedelic and Ultra Fractal.
+- **Matplotlib:** all 87 standard colormaps from Python's matplotlib (3.11), grouped as matplotlib groups them: perceptually uniform sequential (`viridis`, `plasma`, `inferno`, `magma`, `cividis`), sequential, diverging, cyclic, qualitative and miscellaneous. Qualitative maps such as `tab10` are drawn as solid bands. Reversed (`_r`) variants and aliases are not included. `tools/generate_matplotlib_palettes.py` regenerates `Models/ColorPalette.Matplotlib.cs`; the script's header shows how to run it in Docker.
 
 ## Controls
 
@@ -45,7 +48,7 @@ https://fractals.panoramicdata.com/?fractal=mandelbrot&c=-0.7436438870+0.1318259
 | Parameter | Applies to | Meaning |
 |---|---|---|
 | `fractal` | all | View, from the table above |
-| `palette` | all | Palette name, lower case without spaces, e.g. `ultrafractal` |
+| `palette` | all | Built-in palette name in lower case without spaces, e.g. `ultrafractal`, or `mpl-` followed by a matplotlib colormap name, e.g. `mpl-viridis` |
 | `iter` | all | Maximum iterations, 10 to 10,000 |
 | `c` | 2D | Centre of the view in complex notation, e.g. `-0.5+0.3i` |
 | `x`, `y` | 2D | Centre as separate real and imaginary parts (alternative to `c`) |
@@ -119,6 +122,7 @@ PanoramicData.Fractals/       Blazor WebAssembly project
   wwwroot/js/                 WebGPU setup, rendering and input handling
   wwwroot/shaders/            WGSL compute shaders
 docs/development/             Historical planning and design notes
+tools/                        Matplotlib palette generator (Python)
 ```
 
 The notes in `docs/development/` were written during development. They are kept for history and may not match the current code.
